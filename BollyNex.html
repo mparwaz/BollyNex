@@ -139,6 +139,7 @@
             <div class="max-w-screen-2xl mx-auto flex items-center justify-between">
                 <div class="flex items-center gap-10">
                     <h2 class="text-2xl font-black gradient-text tracking-tighter cursor-pointer" onclick="location.reload()">BollyNex</h2>
+                    <!-- Navigation items (Hidden on mobile, flex on large) -->
                     <div class="hidden lg:flex gap-8 text-xs font-bold uppercase tracking-widest text-slate-400">
                         <button onclick="refreshData()" class="hover:text-white transition-colors">Sync</button>
                         <div class="flex items-center gap-2 border-l border-slate-800 pl-8">
@@ -158,6 +159,15 @@
                     <button onclick="logout()" class="p-2.5 bg-slate-900 border border-slate-800 rounded-full text-slate-400 hover:text-white hover:border-slate-700 transition-all">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>
+                </div>
+            </div>
+            <!-- Mobile-specific navigation controls -->
+            <div class="lg:hidden mt-4 flex items-center justify-between border-t border-slate-800 pt-3">
+                <button onclick="refreshData()" class="text-[10px] font-black uppercase tracking-widest text-blue-400">Refresh Library</button>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-slate-600 uppercase font-bold">Category:</span>
+                    <select id="tableSelectorMobile" onchange="switchTable(this.value)" class="bg-transparent text-[10px] font-black uppercase tracking-widest text-blue-400 outline-none">
+                    </select>
                 </div>
             </div>
         </nav>
@@ -336,7 +346,9 @@
             try {
                 const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
                 const selector = document.getElementById('tableSelector');
+                const selectorMobile = document.getElementById('tableSelectorMobile');
                 selector.innerHTML = '';
+                selectorMobile.innerHTML = '';
                 
                 if (res.length > 0 && res[0].values) {
                     res[0].values.forEach((v, i) => {
@@ -345,6 +357,10 @@
                         opt.value = name;
                         opt.innerText = name.toUpperCase();
                         selector.appendChild(opt);
+                        
+                        const optMob = opt.cloneNode(true);
+                        selectorMobile.appendChild(optMob);
+
                         if(i === 0) switchTable(name);
                     });
                 }
@@ -354,6 +370,11 @@
         function switchTable(tableName) {
             activeTable = tableName;
             document.getElementById('categoryTitle').innerText = tableName;
+            
+            // Sync selectors if one changed
+            document.getElementById('tableSelector').value = tableName;
+            document.getElementById('tableSelectorMobile').value = tableName;
+            
             fetchMovies();
         }
 
@@ -395,6 +416,7 @@
                 const title = movie.title || movie.name || "Untitled";
                 const sub = movie.year || movie.genre || movie.director || "Movie";
                 const imgUrl = movie.poster || movie.image || movie.thumbnail || movie.img || null;
+                const rating = movie.rating || movie.imdb || movie.score || null;
                 
                 const card = document.createElement('div');
                 card.className = "movie-card bg-slate-900/40 rounded-2xl overflow-hidden border border-slate-800 animate-up";
@@ -405,8 +427,17 @@
                     ? `<img src="${imgUrl}" class="poster-img" loading="lazy" onerror="this.src='https://via.placeholder.com/400x600/0f172a/334155?text=${encodeURIComponent(title)}'">`
                     : `<div class="w-full h-full flex items-center justify-center bg-slate-800 text-slate-600"><span class="text-4xl">🎬</span></div>`;
 
+                // Add Rating Badge if exists
+                const ratingBadge = rating 
+                    ? `<div class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg flex items-center gap-1 text-[10px] font-bold text-yellow-500 border border-yellow-500/20 z-10">
+                        <svg class="w-3 h-3 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        ${rating}
+                       </div>`
+                    : '';
+
                 card.innerHTML = `
                     <div class="poster-container relative group">
+                        ${ratingBadge}
                         ${posterContent}
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80"></div>
                         <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-blue-600/10 backdrop-blur-[2px]">
