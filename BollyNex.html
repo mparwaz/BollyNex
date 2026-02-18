@@ -2,197 +2,528 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>BollyNex - Premium Streaming</title>
+    
+    <!-- External Dependencies -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+    
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
         
+        :root {
+            --brand-blue: #60a5fa;
+            --brand-purple: #a855f7;
+        }
+
         body { 
             font-family: 'Inter', sans-serif; 
-            background-color: #0f172a;
-            color: white;
+            background-color: #020617;
+            color: #f8fafc;
             overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .glass-nav {
-            background: rgba(15, 23, 42, 0.8);
+            background: rgba(2, 6, 23, 0.85);
             backdrop-filter: blur(16px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
         .movie-card {
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
             cursor: pointer;
+            will-change: transform;
         }
 
         .movie-card:hover {
-            transform: translateY(-8px) scale(1.03);
-            box-shadow: 0 25px 30px -5px rgba(0, 0, 0, 0.6);
+            transform: translateY(-10px) scale(1.03);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            z-index: 10;
         }
 
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #020617; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #334155; }
 
         .gradient-text {
-            background: linear-gradient(to right, #60a5fa, #a855f7);
+            background: linear-gradient(135deg, var(--brand-blue), var(--brand-purple));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
         .movie-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 1.25rem;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 1rem;
         }
-        @media (min-width: 768px) {
-            .movie-grid {
-                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-                gap: 2rem;
-            }
+        @media (min-width: 640px) {
+            .movie-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1.5rem; }
+        }
+        @media (min-width: 1024px) {
+            .movie-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2rem; }
         }
 
         .poster-container {
             position: relative;
             aspect-ratio: 2/3;
-            background-color: #1e293b;
+            background-color: #0f172a;
+            border-radius: 12px;
             overflow: hidden;
-            border-radius: 1rem;
         }
 
         .poster-img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.6s ease;
+            transition: transform 0.8s ease;
         }
 
         .movie-card:hover .poster-img {
             transform: scale(1.15);
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .animate-fade { animation: fadeIn 0.4s ease forwards; }
+        .animate-up { animation: fadeInUp 0.5s ease-out forwards; }
 
-        /* Loading Spinner */
-        .spinner {
-            border: 3px solid rgba(255, 255, 255, 0.1);
-            border-top: 3px solid #3b82f6;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
+        #videoModal {
+            background: rgba(0, 0, 0, 0.98);
         }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body class="custom-scrollbar">
 
     <!-- Setup Overlay -->
-    <div id="setupOverlay" class="fixed inset-0 z-[110] bg-slate-950 flex items-center justify-center p-6 transition-opacity duration-500">
+    <div id="setupOverlay" class="fixed inset-0 z-[110] bg-slate-950 flex items-center justify-center p-6 transition-all duration-700">
         <div class="max-w-md w-full space-y-8 text-center">
-            <div>
-                <h1 class="text-5xl font-black gradient-text mb-4 tracking-tighter">BollyNex</h1>
-                <p class="text-slate-400">Your private library, powered by SQL</p>
+            <div class="animate-up">
+                <h1 class="text-5xl font-black gradient-text mb-4 tracking-tight">BollyNex</h1>
+                <p class="text-slate-400 font-light">Cloud-based SQLite Movie Engine</p>
             </div>
             
-            <div class="bg-slate-900 p-8 rounded-[2rem] border border-slate-800 shadow-2xl">
-                <div class="relative mb-4">
-                    <input type="text" id="gistId" placeholder="Enter GitHub Gist ID" 
-                           class="w-full bg-slate-800 border-2 border-transparent rounded-2xl px-5 py-4 text-white placeholder-slate-500 focus:border-blue-500 outline-none transition-all">
+            <div class="bg-slate-900/50 p-8 rounded-3xl border border-slate-800 shadow-2xl backdrop-blur-sm animate-up" style="animation-delay: 0.1s">
+                <div class="mb-6">
+                    <label class="block text-left text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 px-1">Database Provider</label>
+                    <input type="text" id="gistId" placeholder="GitHub Gist ID" 
+                           class="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-4 py-4 text-white placeholder-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all">
                 </div>
                 
                 <button id="connectBtn" onclick="initializeApp()" 
-                        class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all transform active:scale-95 shadow-lg shadow-blue-900/20">
-                    Access Library
+                        class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-4 rounded-xl transition-all transform active:scale-95 shadow-lg shadow-blue-900/20">
+                    Sync Gallery
                 </button>
 
-                <div id="loginError" class="hidden mt-4 p-4 bg-red-500/10 border border-red-500/50 rounded-xl text-red-400 text-sm"></div>
+                <div id="loginError" class="hidden mt-4 p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm font-medium"></div>
 
-                <div id="manualOption" class="hidden mt-8 pt-6 border-t border-slate-800">
-                    <p class="text-[10px] text-slate-500 mb-4 uppercase tracking-[0.2em] font-bold">Manual Gist Load</p>
-                    <textarea id="manualBase64" placeholder="Paste .b64 file content here..." 
-                              class="w-full bg-slate-800 rounded-xl p-4 text-xs h-24 mb-4 outline-none focus:ring-1 focus:ring-slate-600 custom-scrollbar"></textarea>
-                    <button onclick="loadManual()" class="text-xs font-semibold text-slate-400 hover:text-white transition-colors">Import Base64 Data</button>
+                <div id="manualOption" class="hidden mt-8 pt-8 border-t border-slate-800">
+                    <p class="text-[10px] text-slate-500 mb-4 uppercase tracking-[0.2em]">Developer Access</p>
+                    <textarea id="manualBase64" placeholder="Paste Base64 Database content..." 
+                              class="w-full bg-slate-800/50 rounded-xl p-4 text-[10px] h-28 mb-4 outline-none border border-slate-700 focus:border-slate-500 transition-colors custom-scrollbar font-mono"></textarea>
+                    <button onclick="loadManual()" class="text-xs text-slate-400 hover:text-white underline underline-offset-4">Load Content Manually</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Main App -->
+    <!-- Main App UI -->
     <div id="mainApp" class="hidden min-h-screen flex flex-col">
         <nav class="glass-nav sticky top-0 z-50 px-4 py-4 md:px-10">
-            <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="max-w-screen-2xl mx-auto flex items-center justify-between">
                 <div class="flex items-center gap-10">
                     <h2 class="text-2xl font-black gradient-text tracking-tighter cursor-pointer" onclick="location.reload()">BollyNex</h2>
-                    <div class="hidden lg:flex gap-8 text-sm font-semibold text-slate-400">
-                        <select id="tableSelector" onchange="switchTable(this.value)" class="bg-transparent outline-none cursor-pointer hover:text-white appearance-none">
-                        </select>
-                        <button onclick="refreshData()" class="hover:text-white transition-colors">Sync DB</button>
+                    <div class="hidden lg:flex gap-8 text-xs font-bold uppercase tracking-widest text-slate-400">
+                        <button onclick="refreshData()" class="hover:text-white transition-colors">Sync</button>
+                        <div class="flex items-center gap-2 border-l border-slate-800 pl-8">
+                            <span class="text-slate-600">Table:</span>
+                            <select id="tableSelector" onchange="switchTable(this.value)" class="bg-transparent outline-none cursor-pointer text-blue-400 hover:text-blue-300">
+                            </select>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-4">
-                    <div class="relative">
-                        <input type="text" id="searchInput" oninput="filterMovies()" placeholder="Search library..." 
-                               class="bg-slate-800/80 border border-slate-700 rounded-full px-5 py-2 text-sm w-40 md:w-64 focus:w-80 transition-all outline-none text-slate-200">
+                <div class="flex items-center gap-6">
+                    <div class="relative group hidden sm:block">
+                        <input type="text" id="searchInput" oninput="filterMovies()" placeholder="Quick Search..." 
+                               class="bg-slate-900 border border-slate-800 rounded-full px-5 py-2 text-sm w-48 focus:w-80 transition-all outline-none focus:border-blue-500/50">
+                        <kbd class="absolute right-3 top-2.5 text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-500 pointer-events-none">/</kbd>
                     </div>
-                    <button onclick="logout()" class="p-2.5 hover:bg-red-500/10 rounded-full text-slate-400 hover:text-red-400 transition-all">
+                    <button onclick="logout()" class="p-2.5 bg-slate-900 border border-slate-800 rounded-full text-slate-400 hover:text-white hover:border-slate-700 transition-all">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>
                 </div>
             </div>
         </nav>
 
-        <main class="flex-grow p-6 md:p-10 max-w-7xl mx-auto w-full">
-            <header class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <main class="flex-grow p-4 md:p-10 max-w-screen-2xl mx-auto w-full">
+            <header class="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h1 id="categoryTitle" class="text-4xl font-extrabold mb-2 capitalize tracking-tight">Library</h1>
-                    <p id="stats" class="text-slate-500 font-medium">Initializing connections...</p>
+                    <h1 id="categoryTitle" class="text-4xl md:text-5xl font-black mb-3">...</h1>
+                    <div class="flex items-center gap-3">
+                        <span id="stats" class="bg-blue-500/10 text-blue-400 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest">Scanning...</span>
+                        <span class="w-1 h-1 bg-slate-800 rounded-full"></span>
+                        <span class="text-slate-500 text-xs font-medium">SQLite Engine v2.5</span>
+                    </div>
                 </div>
-                <div id="mobileTableNav" class="lg:hidden">
-                    <!-- Mobile table selector injected here -->
+                <!-- Mobile Search -->
+                <div class="sm:hidden w-full">
+                     <input type="text" oninput="filterMovies()" placeholder="Search movies..." 
+                            class="w-full bg-slate-900 border border-slate-800 rounded-xl px-5 py-3 text-sm outline-none">
                 </div>
             </header>
 
             <div id="movieGrid" class="movie-grid">
             </div>
 
-            <div id="emptyState" class="hidden py-32 text-center animate-fade">
-                <div class="text-7xl mb-6">🔍</div>
+            <div id="emptyState" class="hidden py-32 text-center">
+                <div class="w-20 h-20 bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">🍿</div>
                 <h3 class="text-2xl font-bold text-slate-300">No matches found</h3>
-                <p class="text-slate-500 mt-2">Try adjusting your filters or checking a different table.</p>
+                <p class="text-slate-500 mt-2">Try adjusting your search or switching tables.</p>
+                <button onclick="clearSearch()" class="mt-6 text-blue-500 hover:text-blue-400 font-bold text-sm">Clear Filter</button>
             </div>
         </main>
 
-        <footer class="p-10 text-center text-slate-600 text-[10px] border-t border-slate-900 tracking-widest uppercase font-bold">
-            BollyNex Web 3.0 • Hardware Accelerated Player • SQLite-WASM 
+        <footer class="p-10 text-center border-t border-slate-900">
+            <p class="text-slate-600 text-[10px] font-bold uppercase tracking-[0.3em]">BollyNex Premium • High Fidelity Streaming</p>
         </footer>
     </div>
 
     <!-- Video Modal -->
-    <div id="videoModal" class="fixed inset-0 hidden flex items-center justify-center p-4 md:p-8 z-[200]">
-        <div class="absolute inset-0 bg-slate-950/90 backdrop-blur-xl" onclick="closeVideo()"></div>
+    <div id="videoModal" class="fixed inset-0 hidden flex items-center justify-center p-0 sm:p-4 lg:p-12 z-[120]">
+        <div class="absolute inset-0 bg-black/95 backdrop-blur-xl" onclick="closeVideo()"></div>
         
-        <button onclick="closeVideo()" class="absolute top-6 right-6 text-white/50 hover:text-white z-[210] bg-slate-800/50 p-3 rounded-full transition-all hover:rotate-90">
+        <button onclick="closeVideo()" class="absolute top-6 right-6 text-white/40 hover:text-white z-[130] bg-white/5 hover:bg-white/10 p-3 rounded-full transition-all">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
         
-        <div class="w-full max-w-6xl aspect-video bg-black rounded-3xl overflow-hidden shadow-[0_0_100px_-20px_rgba(59,130,246,0.3)] relative group border border-white/10">
+        <div class="w-full max-w-6xl aspect-video bg-black rounded-none sm:rounded-3xl overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.8)] relative group border border-white/5">
+            <!-- Iframe Player -->
+            <iframe id="videoFrame" class="w-full h-full hidden" 
+                    frameborder="0" 
+                    allowfullscreen 
+                    allow="autoplay; encrypted-media; picture-in-picture; clipboard-write"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    sandbox="allow-forms allow-scripts allow-pointer-lock allow-same-origin allow-top-navigation allow-presentation"></iframe>
             
-            <!-- Loading Indicator -->
-            <div id="videoLoading" class="absolute inset-0 flex items-center justify-center bg-black z-40">
-                <div class="spinner"></div>
+            <!-- HTML5 Native Player -->
+            <video id="htmlVideoPlayer" class="w-full h-full hidden" controls preload="auto"></video>
+            
+            <!-- Restriction Overlay -->
+            <div id="videoErrorOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-8 bg-slate-950/95 z-50">
+                <div class="w-20 h-20 bg-blue-600/10 rounded-full flex items-center justify-center mb-6">
+                    <svg class="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                </div>
+                <h3 class="text-2xl font-black mb-3">Playback Connection Error</h3>
+                <p class="text-slate-400 mb-8 max-w-sm leading-relaxed">External streaming providers often block direct embedding. You can safely stream this title by opening the source directly.</p>
+                <a id="videoExternalLink" href="#" target="_blank" class="bg-white text-black px-10 py-4 rounded-full font-black hover:bg-slate-200 transition-all transform active:scale-95 shadow-2xl">
+                    Launch External Player
+                </a>
             </div>
 
-            <iframe id="videoFrame" class="w-full h-full hidden relative z-30" frameborder="0" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
-            <video id="htmlVideoPlayer" class="w-full h-full hidden relative z-30" controls preload="auto"></video>
+            <!-- Title Bar -->
+            <div class="absolute top-0 left-0 right-0 p-6 bg-gradient-to-b from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                <h3 id="videoTitleDisplay" class="text-lg font-bold text-white tracking-wide"></h3>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let db = null;
+        let SQL = null;
+        let activeTable = null;
+        let currentMovies = [];
+        const STORAGE_KEY = 'bollynex_config_v2';
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "Escape") closeVideo();
+            if (e.key === "/" && document.activeElement.tagName !== 'INPUT') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+
+        window.onload = () => {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const config = JSON.parse(saved);
+                if (config.gistId) {
+                    document.getElementById('gistId').value = config.gistId;
+                    initializeApp(); // Auto-login
+                }
+            }
+        };
+
+        async function initializeApp() {
+            const gistIdInput = document.getElementById('gistId');
+            const gistId = gistIdInput.value.trim();
+            const connectBtn = document.getElementById('connectBtn');
+            const errorDiv = document.getElementById('loginError');
             
-            <!-- Fail-safe Overlay -->
-            <div id="videoErrorOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-8 bg-slate-950 z-[45]">
-                <div class="w-20 h-20 bg-blue-500/10 rounded-full flex items-center justify-center mb-6">
-                    <svg class="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132
+            if (!gistId) { showError("Enter a valid Gist ID."); return; }
+            
+            errorDiv.classList.add('hidden');
+            connectBtn.innerText = "Connecting to Cloud...";
+            connectBtn.disabled = true;
+
+            try {
+                const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+                    headers: { 'Accept': 'application/vnd.github.v3+json' }
+                });
+                
+                if (!res.ok) throw new Error("Gist not found. Check your ID or API rate limits.");
+                
+                const gistData = await res.json();
+                const allFiles = Object.values(gistData.files);
+                const targetFile = allFiles.find(f => f.filename.toLowerCase().endsWith('.b64'));
+
+                if (!targetFile) throw new Error("No database (.b64) found in Gist.");
+                
+                processBase64(targetFile.content, gistId);
+            } catch (err) {
+                showError(err.message);
+                document.getElementById('manualOption').classList.remove('hidden');
+                connectBtn.innerText = "Try Sync Again";
+                connectBtn.disabled = false;
+            }
+        }
+
+        async function loadManual() {
+            const b64 = document.getElementById('manualBase64').value.trim();
+            if (!b64) return showError("Database content is empty.");
+            processBase64(b64, document.getElementById('gistId').value.trim());
+        }
+
+        async function processBase64(base64Data, gistId) {
+            try {
+                const cleanB64 = base64Data.replace(/\s/g, '');
+                const binaryString = atob(cleanB64);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+
+                if (!SQL) {
+                    SQL = await initSqlJs({
+                        locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+                    });
+                }
+                
+                db = new SQL.Database(bytes);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ gistId }));
+
+                const overlay = document.getElementById('setupOverlay');
+                overlay.style.opacity = '0';
+                overlay.style.pointerEvents = 'none';
+                
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    document.getElementById('mainApp').classList.remove('hidden');
+                    loadTableList();
+                }, 700);
+            } catch (e) {
+                showError("Invalid SQLite binary format.");
+                console.error(e);
+            }
+        }
+
+        function loadTableList() {
+            try {
+                const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                const selector = document.getElementById('tableSelector');
+                selector.innerHTML = '';
+                
+                if (res.length > 0 && res[0].values) {
+                    res[0].values.forEach((v, i) => {
+                        const name = v[0];
+                        const opt = document.createElement('option');
+                        opt.value = name;
+                        opt.innerText = name.toUpperCase();
+                        selector.appendChild(opt);
+                        if(i === 0) switchTable(name);
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function switchTable(tableName) {
+            activeTable = tableName;
+            document.getElementById('categoryTitle').innerText = tableName;
+            fetchMovies();
+        }
+
+        function fetchMovies() {
+            if (!activeTable) return;
+            try {
+                const res = db.exec(`SELECT * FROM ${activeTable}`);
+                if (res.length > 0) {
+                    const columns = res[0].columns;
+                    currentMovies = res[0].values.map(row => {
+                        let obj = {};
+                        columns.forEach((col, i) => obj[col.toLowerCase()] = row[i]);
+                        return obj;
+                    });
+                    renderMovies(currentMovies);
+                } else {
+                    renderMovies([]);
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function renderMovies(movies) {
+            const grid = document.getElementById('movieGrid');
+            const empty = document.getElementById('emptyState');
+            const stats = document.getElementById('stats');
+            
+            grid.innerHTML = '';
+            stats.innerText = movies.length + ' TITLES';
+
+            if (movies.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            empty.classList.add('hidden');
+
+            movies.forEach((movie, index) => {
+                const url = movie.video_url || movie.url || movie.link || "";
+                const title = movie.title || movie.name || "Untitled";
+                const sub = movie.year || movie.genre || movie.director || "Movie";
+                const imgUrl = movie.poster || movie.image || movie.thumbnail || movie.img || null;
+                
+                const card = document.createElement('div');
+                card.className = "movie-card bg-slate-900/40 rounded-2xl overflow-hidden border border-slate-800 animate-up";
+                card.style.animationDelay = (index * 0.03) + 's';
+                card.onclick = () => playVideo(url, title);
+                
+                const posterContent = imgUrl 
+                    ? `<img src="${imgUrl}" class="poster-img" loading="lazy" onerror="this.src='https://via.placeholder.com/400x600/0f172a/334155?text=${encodeURIComponent(title)}'">`
+                    : `<div class="w-full h-full flex items-center justify-center bg-slate-800 text-slate-600"><span class="text-4xl">🎬</span></div>`;
+
+                card.innerHTML = `
+                    <div class="poster-container relative group">
+                        ${posterContent}
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80"></div>
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-blue-600/10 backdrop-blur-[2px]">
+                             <div class="w-14 h-14 rounded-full bg-white text-black flex items-center justify-center shadow-2xl transform scale-75 group-hover:scale-100 transition-all duration-300">
+                                <svg class="w-6 h-6 fill-current ml-1" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.333-5.89a1.5 1.5 0 000-2.538L6.3 2.841z"/></svg>
+                             </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-sm line-clamp-1 text-slate-100">${title}</h3>
+                        <p class="text-[10px] font-bold text-slate-500 mt-1 uppercase tracking-wider">${sub}</p>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterMovies() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = currentMovies.filter(m => 
+                Object.values(m).some(val => String(val).toLowerCase().includes(term))
+            );
+            renderMovies(filtered);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            renderMovies(currentMovies);
+        }
+
+        function playVideo(url, title) {
+            if (!url) return;
+            const modal = document.getElementById('videoModal');
+            const frame = document.getElementById('videoFrame');
+            const videoTag = document.getElementById('htmlVideoPlayer');
+            const errorOverlay = document.getElementById('videoErrorOverlay');
+            const externalLink = document.getElementById('videoExternalLink');
+            
+            document.getElementById('videoTitleDisplay').innerText = title;
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            
+            frame.classList.add('hidden');
+            frame.src = "";
+            videoTag.classList.add('hidden');
+            videoTag.pause();
+            videoTag.src = "";
+            errorOverlay.classList.add('hidden');
+            
+            let cleanUrl = url.trim();
+            externalLink.href = cleanUrl;
+            
+            const isYouTube = cleanUrl.match(/(youtube\.com|youtu\.be)/i);
+            const isDrive = cleanUrl.match(/drive\.google\.com/i);
+            const isDirectFile = cleanUrl.match(/\.(mp4|webm|ogg|m4v|mov|mkv)(\?.*)?$/i);
+
+            if (isYouTube) {
+                let videoId = "";
+                if (cleanUrl.includes('v=')) videoId = cleanUrl.split('v=')[1].split('&')[0];
+                else if (cleanUrl.includes('shorts/')) videoId = cleanUrl.split('shorts/')[1].split('?')[0];
+                else if (cleanUrl.includes('embed/')) videoId = cleanUrl.split('embed/')[1].split('?')[0];
+                else videoId = cleanUrl.split('/').pop().split('?')[0];
+                
+                frame.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1`;
+                frame.classList.remove('hidden');
+            } 
+            else if (isDrive) {
+                let driveId = cleanUrl.match(/\/d\/([^\/]+)/)?.[1] || cleanUrl.match(/id=([^&]+)/)?.[1];
+                if (driveId) {
+                    frame.src = `https://drive.google.com/file/d/${driveId}/preview`;
+                    frame.classList.remove('hidden');
+                } else {
+                    errorOverlay.classList.remove('hidden');
+                }
+            }
+            else if (isDirectFile) {
+                videoTag.src = cleanUrl;
+                videoTag.classList.remove('hidden');
+                videoTag.play().catch(() => errorOverlay.classList.remove('hidden'));
+            }
+            else {
+                frame.src = cleanUrl;
+                frame.classList.remove('hidden');
+                errorOverlay.classList.remove('hidden');
+                errorOverlay.classList.add('bg-transparent'); 
+            }
+        }
+
+        function closeVideo() {
+            const modal = document.getElementById('videoModal');
+            const frame = document.getElementById('videoFrame');
+            const videoTag = document.getElementById('htmlVideoPlayer');
+            
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            frame.src = "";
+            videoTag.pause();
+            videoTag.src = "";
+        }
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('loginError');
+            errorDiv.innerText = msg;
+            errorDiv.classList.remove('hidden');
+        }
+
+        async function refreshData() {
+            const connectBtn = document.getElementById('connectBtn');
+            connectBtn.disabled = false;
+            connectBtn.innerText = "Sync Gallery";
+            await initializeApp();
+        }
+
+        function logout() { 
+            localStorage.removeItem(STORAGE_KEY); 
+            location.reload(); 
+        }
+    </script>
+</body>
+</html>
